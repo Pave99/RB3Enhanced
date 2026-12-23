@@ -62,6 +62,8 @@ typedef struct _RB3E_Config
     char NASServer[RB3E_MAX_DOMAIN];
     char LegacySDMode;
     char ModernSDMode;
+    char SkipSongCutscenes;
+    char SkipIntroVideo;
 #endif
 #ifdef RB3EDEBUG
     // [Debug]

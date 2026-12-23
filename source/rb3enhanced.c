@@ -119,6 +119,21 @@ LOAD_ORIGINAL:
     return DataReadFile(path, dtb);
 }
 
+#ifdef RB3E_WII
+// The first entry of each interstitial list is a (condition (vignettes)) pair, checked live on every
+// transition. The game uses an empty list there to go straight to the song (e.g. in trainers), so widen
+// that condition to include offline play. Online sessions keep the cutscene as they rely on its timing.
+#define SKIP_CUTSCENE_COND "({'||' {session_mgr is_local} {meta_performer festival_reward} {!= {gamemode get game_screen} game_screen}} ())"
+static void SkipSongCutscenes()
+{
+    RB3E_MSG("Disabling cutscenes before songs...", NULL);
+    // the cutscene itself
+    ExecuteDTA(PORT_ROCKCENTRALGATEWAY, "{do{set_elem {find $syscfg vignettes interstitials preloading_screen pregame_screen} 1 {quote " SKIP_CUTSCENE_COND "}}}");
+    // the early load of it while choosing part and difficulty
+    ExecuteDTA(PORT_ROCKCENTRALGATEWAY, "{do{set_elem {find $syscfg vignettes interstitials part_difficulty_screen dummy} 1 {quote " SKIP_CUTSCENE_COND "}}}");
+}
+#endif
+
 void *ModifierManagerConstructorHook(int thisModifierManager, int unk)
 {
     // DO NOT USE use_save_value ON THE MODIFIERS HERE OR IT WILL MAKE VANILLA WII PROFILES UNLOADABLE
@@ -129,6 +144,10 @@ void *ModifierManagerConstructorHook(int thisModifierManager, int unk)
     ExecuteDTA(PORT_ROCKCENTRALGATEWAY, "{do{push_back {find $syscfg modifiers modifiers} (mod_color_shuffle)}}");
     ExecuteDTA(PORT_ROCKCENTRALGATEWAY, "{do{push_back {find $syscfg modifiers modifiers} (mod_gem_shuffle)}}");
     ExecuteDTA(PORT_ROCKCENTRALGATEWAY, "{do{push_back {find $syscfg modifiers modifiers} (mod_double_bass)}}");
+#ifdef RB3E_WII
+    if (config.SkipSongCutscenes)
+        SkipSongCutscenes();
+#endif
     return ModifierManagerConstructor(thisModifierManager, unk);
 }
 
@@ -166,6 +185,24 @@ void DebugTextStreamPrint(TextStream *thisTextStream, char *text)
 TextStream_vtable DebugTextStream_vt = {DebugTextStreamDestructor, DebugTextStreamPrint};
 TextStream DebugTextStream = {&DebugTextStream_vt};
 
+#ifdef RB3E_WII
+// Skips the video played at boot by telling its panel that the movie has finished. That is the game's own
+// way off the screen, which matters as it also creates the save cache and checks the SD card on the way.
+// Like the real end of the movie, this repeats every frame until the screen changes.
+static void SkipIntroVideo()
+{
+    static int done = 0;
+    BandUI *bandUI = (BandUI *)PORT_THEBANDUI;
+    // no current screen yet means the game is still loading the first one
+    if (done || bandUI->currentScreen == NULL || bandUI->currentScreen->screen_name.sym == NULL)
+        return;
+    if (strcmp(bandUI->currentScreen->screen_name.sym, "intro_movie_screen") == 0)
+        ExecuteDTA(PORT_ROCKCENTRALGATEWAY, "{do{unless {ui in_transition} {intro_movie_panel movie_done}}}");
+    else
+        done = 1;
+}
+#endif
+
 static unsigned int framecount = 0;
 // This function runs every frame.
 // DO NOT TAKE LONGER THAN A FEW MILLISECONDS, DO **NOT** DO ANYTHING BLOCKING HERE
@@ -177,6 +214,10 @@ void RB3E_RunLoop()
 {
     if (config.EnableNATPMP)
         NATPMP_Poll();
+#ifdef RB3E_WII
+    if (config.SkipIntroVideo)
+        SkipIntroVideo();
+#endif
 #ifdef RB3E_XBOX
     if (config.EnableHTTPServer)
         HTTP_Server_RunLoop();

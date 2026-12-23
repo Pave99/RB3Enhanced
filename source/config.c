@@ -115,6 +115,10 @@ static int INIHandler(void *user, const char *section, const char *name, const c
             config.LegacySDMode = RB3E_CONFIG_BOOL(value);
         if (strcmp(name, "ModernSDMode") == 0)
             config.ModernSDMode = RB3E_CONFIG_BOOL(value);
+        if (strcmp(name, "SkipSongCutscenes") == 0)
+            config.SkipSongCutscenes = RB3E_CONFIG_BOOL(value);
+        if (strcmp(name, "SkipIntroVideo") == 0)
+            config.SkipIntroVideo = RB3E_CONFIG_BOOL(value);
     }
 #elif RB3E_XBOX
     if (strcmp(section, "Xbox360") == 0)
