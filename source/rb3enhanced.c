@@ -191,14 +191,20 @@ TextStream DebugTextStream = {&DebugTextStream_vt};
 // Like the real end of the movie, this repeats every frame until the screen changes.
 static void SkipIntroVideo()
 {
-    static int done = 0;
+    static int seen = 0, done = 0;
     BandUI *bandUI = (BandUI *)PORT_THEBANDUI;
     // no current screen yet means the game is still loading the first one
     if (done || bandUI->currentScreen == NULL || bandUI->currentScreen->screen_name.sym == NULL)
         return;
     if (strcmp(bandUI->currentScreen->screen_name.sym, "intro_movie_screen") == 0)
+    {
+        if (!seen)
+            RB3E_MSG("Skipping intro video...", NULL);
+        seen = 1;
         ExecuteDTA(PORT_ROCKCENTRALGATEWAY, "{do{unless {ui in_transition} {intro_movie_panel movie_done}}}");
-    else
+    }
+    // other screens can come before the video (e.g. intro_movie_helper), so only stop once it has been and gone
+    else if (seen)
         done = 1;
 }
 #endif
