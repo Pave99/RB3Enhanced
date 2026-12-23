@@ -30,6 +30,11 @@ static char *overrideLocales[][2] = {
     {"band_chooser_find", "Find Online Players"},
     {"overshell_online_options", "Online Options"},
     {"overshell_register_online", "Play Online"}
+#elif defined(RB3E_WII)
+    // the Wii's pregame_screen shows transition_fallback_panel without hiding waiting.lbl,
+    // so this message appears on every song load, even offline. blank it out.
+    // (set rb3e_waiting_for_remote_players in DTA to show something else)
+    {"waiting_for_remote_players", " "}
 #endif
 };
 static int numOverrideLocales = sizeof(overrideLocales) / sizeof(overrideLocales[0]);
